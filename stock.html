@@ -307,11 +307,11 @@ fetch('https://hisasimitsui-ai.github.io/stock-report-cef6cd/quality/data.json?v
 <script>
 (()=>{const ST=window.STORE;let cur=null,ed=false;const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function box(){const c=document.getElementById('card');if(!c||!cur)return;let d=document.getElementById('mine');if(!d){d=document.createElement('div');d.id='mine';d.className='mine';c.after(d)}
- const r=(typeof R!=='undefined'?R:[]).find(x=>x.code===cur)||{name:cur},m=ST.M[cur],on=ST.picked(cur);
+ const r={name:(document.querySelector('#card h2,#card .card b,#card strong')||{}).textContent||cur},m=ST.M[cur],on=ST.picked(cur);
  d.innerHTML=`<div class="acts"><button data-pk class="${on?'on':''}">${on?'★ 비교 목록에 담김 (빼기)':'☆ 비교 목록에 담기'}</button><button data-ask="${e(cur)}" data-name="${e(r.name)}">질문하기</button></div>`+
  (ed?`<div class="memo"><h3>내 메모</h3><textarea id="mtext">${e(m?m.text:'')}</textarea><div class="bt"><button data-m="save">저장</button><button data-m="cancel">취소</button>${m?'<button data-m="del">삭제</button>':''}<small>${e(ST.where())}</small></div></div>`
  :`<div class="memo"><h3>내 메모</h3><div class="txt">${m?ST.fmt(m.text):'<small>아직 메모가 없습니다.</small>'}</div><div class="bt"><button data-m="edit">${m?'메모 고치기':'메모 쓰기'}</button>${m?`<small>마지막 저장 ${e(m.at||'')}</small>`:''}</div></div>`)}
-const o=window.show;window.show=function(code){o(code);cur=code;ed=false;box()};
+new MutationObserver(()=>{const c=document.getElementById('card');const m=(c.textContent||'').match(/^\s*([0-9A-Z]{6}) ·/);if(m&&m[1]!==cur){cur=m[1];ed=false;box()}}).observe(document.getElementById('card'),{childList:true});
 ST.on(()=>{if(!ed)box()});
 document.addEventListener('click',ev=>{const d=document.getElementById('mine');if(!d||!d.contains(ev.target))return;
  if(ev.target.closest('[data-pk]')){ST.togglePick(cur);box();return}
