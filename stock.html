@@ -312,7 +312,7 @@ function box(){const c=document.getElementById('card');if(!c||!cur)return;let d=
  d.innerHTML=(f.nps?`<div class="fnl">${f.nps?`<div>국민연금 지분 <b>${f.nps[0]}%</b> <small>(기준일 ${e(f.nps[1])}, FnGuide 주요주주)</small></div>`:''}</div>`:'')+`<div class="acts"><button data-pk class="${on?'on':''}">${on?'★ 비교 목록에 담김 (빼기)':'☆ 비교 목록에 담기'}</button><button data-ask="${e(cur)}" data-name="${e(r.name)}">질문하기</button></div>`+
  (ed?`<div class="memo"><h3>내 메모</h3><textarea id="mtext">${e(m?m.text:'')}</textarea><div class="bt"><button data-m="save">저장</button><button data-m="cancel">취소</button>${m?'<button data-m="del">삭제</button>':''}<small>${e(ST.where())}</small></div></div>`
  :`<div class="memo"><h3>내 메모</h3><div class="txt">${m?ST.fmt(m.text):'<small>아직 메모가 없습니다.</small>'}</div><div class="bt"><button data-m="edit">${m?'메모 고치기':'메모 쓰기'}</button>${m?`<small>마지막 저장 ${e(m.at||'')}</small>`:''}</div></div>`)}
-new MutationObserver(()=>{const c=document.getElementById('card');const m=(c.textContent||'').match(/^\s*([0-9A-Z]{6}) ·/);if(m&&m[1]!==cur){cur=m[1];ed=false;box()}}).observe(document.getElementById('card'),{childList:true});
+const chk=()=>{const c=document.getElementById('card');const m=(c.textContent||'').match(/^\s*([0-9A-Z]{6}) ·/);if(m&&m[1]!==cur){cur=m[1];ed=false;box()}};new MutationObserver(chk).observe(document.getElementById('card'),{childList:true,subtree:true,characterData:true});chk();
 ST.on(()=>{if(!ed)box()});
 document.addEventListener('click',ev=>{const d=document.getElementById('mine');if(!d||!d.contains(ev.target))return;
  if(ev.target.closest('[data-pk]')){ST.togglePick(cur);box();return}
