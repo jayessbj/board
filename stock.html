@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>좋은 주식 품질점수</title>
+<meta name="claude:search" content="한국 상장사를 성장·지속성·수익성·가치 네 축의 Z점수와 증권사 컨센서스 대비 주가로 평가하는 종목 스크리너입니다. 종목을 검색해 점수와 업종 내 순위를 보고, 상위 20% 목록을 업종별로 거르고 정렬할 수 있습니다. 흰 바탕에 민트 색 면과 검정 글자로 된 데이터 리포트 형식이며, 백테스트 결과와 ROE·PBR 리레이팅 검증을 함께 보여줍니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 신문 그래픽 데스크 — 결론이 제목, 숫자는 크게, 장식 없음
+   IDEA: 증권사 퀀트 리포트의 첫 장 — 5분위 성과가 표지 그림
+   PICTURE: 민트 면 위 5분위 누적수익 막대, 아래 위로 뻗는 실제 크기 막대
+   COLOUR/TYPE: 흑백 + 민트 #b8f5d0, 상승 녹색·하락 빨강은 데이터에만 / Space Grotesk 숫자 + Noto Sans KR
+   LAYOUT: 표지(숫자+그림) → 검색 카드 → 목록 → 업종 → 방법·검증 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0d0c);--ink:light-dark(#111,#f1f3f1);--mute:light-dark(#5d635f,#a3aba6);--line:light-dark(#e4e7e5,#2a2e2b);--mint:light-dark(#b8f5d0,#123a26);--mintink:light-dark(#0b3d24,#b8f5d0);--up:light-dark(#0f8a4c,#5ee39a);--dn:light-dark(#c8322c,#ff7b72);--card:light-dark(#f6f8f7,#151816)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-weight:700;line-height:1.1;text-wrap:balance;margin:0}h2{font-size:clamp(24px,3vw,32px);margin-bottom:8px}
+.num{font-family:"Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}.small{font-size:13px}.up{color:var(--up)}.dn{color:var(--dn)}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>.mine{margin-top:18px}.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.acts button,.memo button{font:600 14px "Noto Sans KR",system-ui,sans-serif;min-height:40px;padding:6px 14px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.acts button.on{background:#fff6d6;border-color:#b8860b;color:#7a5a00}
+.memo{padding:16px 18px;background:#f1e9fb;border-left:5px solid #6b3fa0;color:#222}.memo h3{margin:0 0 6px;font-size:15px;color:#6b3fa0}
+.memo .txt{white-space:pre-wrap;line-height:1.7}.memo textarea{width:100%;min-height:120px;font:15px/1.6 "Noto Sans KR",system-ui,sans-serif;box-sizing:border-box}
+.memo .bt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.up{color:#d1242f}.dn{color:#1a5fd0}</style></head>
+<body>
+
+<style>
+.hero{background:var(--mint);color:var(--mintink)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:end}
+.hero h1{font-size:clamp(32px,4.6vw,52px);margin:10px 0 14px}
+.kpis{display:flex;flex-wrap:wrap;gap:22px 34px;margin-top:22px}
+.kpi b{display:block;font-size:clamp(30px,3.6vw,44px);line-height:1}.kpi span{font-size:13px}
+.qchart{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;height:300px;position:relative}
+.qcol{display:flex;flex-direction:column;justify-content:flex-start;position:relative}
+.qbar{position:absolute;left:8%;right:8%;border-radius:3px}
+.qlab{position:absolute;left:0;right:0;text-align:center;font-weight:700;font-size:15px}
+.qname{position:absolute;bottom:-26px;left:0;right:0;text-align:center;font-size:13px}
+.axis{position:absolute;left:0;right:0;border-top:1.5px solid var(--mintink)}
+.mline{position:absolute;left:0;right:0;border-top:1.5px dashed var(--mintink);opacity:.7}
+.mtag{position:absolute;left:0;font-size:12px;transform:translateY(-120%)}
+@media(max-width:820px){.hgrid{grid-template-columns:1fr}.qchart{height:240px}}
+</style>
+<header class="band hero">
+ <div class="wrap hgrid">
+  <div>
+   <div class="small">좋은 주식 품질점수 · <span id="asof">—</span> 종가 기준 · <a href="index.html" style="color:inherit;font-weight:700">업종·품질 피드백 →</a> · <a href="index.html" style="color:inherit;font-weight:700">업종 게시판(실시간) →</a></div>
+   <h1>좋은 회사 중에서도 아직 싼 회사가 이겼다</h1>
+   <p style="max-width:34em;margin:0">매출 성장·지속성·수익성(OPM·ROE)을 시장 평균과 표준편차로 점수화하고, 실적 발표 시점 기준 백테스트로 가중치를 정했습니다. 최종 비중은 성장 10 · 지속성 20 · 수익성 30 · 가치 40. 증권사 컨센서스가 있는 종목은 <b>27E 이익 대비 지금 주가</b>를 70% 반영합니다.</p>
+   <div class="kpis">
+    <div class="kpi"><b class="num" id="k5">—</b><span>상위 20% 누적</span></div>
+    <div class="kpi"><b class="num" id="km">—</b><span>시장 평균(동일가중)</span></div>
+    <div class="kpi"><b class="num" id="k1">—</b><span>하위 20% 누적</span></div>
+   </div>
+   <p class="small" style="margin:18px 0 0">2025.3 ~ 2026.11 분기 리밸런싱 7회, 거래대금 10억 이상·금융 제외. 비용 차감 초과수익 <b class="num" id="knet">—</b>.</p>
+  </div>
+  <div style="padding-bottom:30px">
+   <div class="small" style="margin-bottom:10px">종합점수 5분위별 누적 수익률</div>
+   <div class="qchart" id="qchart"></div>
+  </div>
+ </div>
+</header>
+
+<style>
+.sbox{position:relative;max-width:560px}
+.sbox input{width:100%;font:inherit;font-size:17px;padding:13px 16px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink)}
+.sbox input:focus{outline:3px solid var(--mint);outline-offset:1px}
+.sug{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:4px;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0002;display:none}
+.sug button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;padding:10px 14px;min-height:44px;border:0;background:none;color:var(--ink);cursor:pointer}
+.sug button:hover,.sug button:focus{background:var(--card);outline:none}
+.card{margin-top:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px;background:var(--card);border-radius:12px;padding:clamp(18px,3vw,32px)}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
+.b-top{background:#b8f5d0;color:#0b3d24}.b-bot{background:#ffd5d2;color:#7a1410}.b-mid{background:var(--line);color:var(--ink)}
+.pil{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3.4em;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+.ptrack{position:relative;height:14px;background:var(--line);border-radius:3px}
+.ptrack i{position:absolute;top:0;bottom:0;border-radius:3px}.ptrack:after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1.5px solid var(--ink)}
+.mets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 18px;margin-top:6px}
+.mets div{border-top:1px solid var(--line);padding-top:6px}.mets span{display:block;font-size:13px;color:var(--mute)}.mets b{font-size:18px}
+.why{border-top:2px solid var(--ink)}
+.wrow{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line);font-size:15px}
+.wn{font-weight:700}.wb b{font-size:17px}
+.more{margin-top:14px}.more summary{cursor:pointer;font-size:14px;color:var(--mute);min-height:44px;display:flex;align-items:center}
+@media(max-width:820px){.card{grid-template-columns:1fr}}
+</style>
+<section class="band" id="search">
+ <div class="wrap">
+  <h2>종목 검색</h2>
+  <p class="mute" style="margin:0 0 16px">종목명 일부나 6자리 코드를 입력하세요.</p>
+  <div class="sbox"><input id="q" type="search" placeholder="예: 삼성전자, 현대, 000660" autocomplete="off" aria-label="종목 검색"><div class="sug" id="sug" role="listbox"></div></div>
+  <div id="card"><p class="mute" id="loading" style="margin-top:20px">데이터 불러오는 중…</p></div>
+ </div>
+</section>
+
+<style>
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.tabs button,.fl select,.pg button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.fl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:12px}
+.fl label[hidden]{display:none}.fl label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}.fl input[type=checkbox]{width:20px;height:20px;accent-color:#0f8a4c}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-size:12.5px;font-weight:700;text-align:right;padding:8px;border-bottom:2px solid var(--ink);white-space:nowrap;cursor:pointer;user-select:none}
+th.l,td.l{text-align:left}td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
+.pg{display:flex;gap:10px;align-items:center;margin-top:14px}
+</style>
+<section class="band" id="lists" style="padding-top:0">
+ <div class="wrap">
+  <h2>종목 목록</h2>
+  <div class="tabs" role="tablist" id="tabs">
+   <button role="tab" data-t="top" aria-selected="true">종합 상위 20%</button>
+   <button role="tab" data-t="gq" aria-selected="false">좋은 회사 · 주가 덜 따라감</button>
+   <button role="tab" data-t="fv" aria-selected="false">미래 이익 대비 쌈</button>
+   <button role="tab" data-t="all" aria-selected="false">전체</button>
+  </div>
+  <p class="mute small" id="tabnote" style="margin:0 0 10px"></p>
+  <div class="fl">
+   <select id="fbig" aria-label="산업(대) 선택"><option value="">산업 전체</option></select>
+   <label><input type="checkbox" id="fhold">지주사 제외</label>
+   <label><input type="checkbox" id="fliq">거래대금 10억 이상만</label>
+   <label id="ftrapL" hidden><input type="checkbox" id="ftrap" checked>함정 후보 빼기 <span class="mute small">(추정치 하향·적자·지주사·이력 부족)</span></label>
+   <span class="mute small" id="cnt"></span>
+  </div>
+  <div class="scroll"><table class="stack" id="tbl"><thead></thead><tbody></tbody></table></div>
+  <div class="pg"><button id="prev">이전</button><span class="num small" id="pinfo"></span><button id="next">다음</button></div>
+ </div>
+</section>
+
+<section class="band" id="ind" style="background:var(--card)">
+ <div class="wrap">
+  <h2>업종별 상위 20% 분포</h2>
+  <p class="mute" style="margin:0 0 14px">거래대금 10억 이상·금융 제외. 중분류별 종목 수와 상위 20%에 든 종목.</p>
+  <div class="scroll"><table class="stack" id="itbl"><thead><tr><th class="l">산업(대)</th><th class="l">산업(중)</th><th>종목</th><th>상위20%</th><th>평균 점수</th><th class="l">상위 20% 종목</th></tr></thead><tbody></tbody></table></div>
+ </div>
+</section>
+
+<style>
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:clamp(20px,3vw,40px)}
+.wbar{display:flex;height:44px;border-radius:6px;overflow:hidden;margin:10px 0 6px}.wbar div{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#0b3d24}
+.icrow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13.5px;margin:5px 0}
+.ictr{position:relative;height:12px}.ictr i{position:absolute;top:0;bottom:0;border-radius:2px}.ictr:after{content:"";position:absolute;left:25%;top:-3px;bottom:-3px;border-left:1px solid var(--mute)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.two div{background:var(--card);border-radius:8px;padding:12px}
+.two b{display:block;font-size:22px}
+</style>
+<section class="band" id="method">
+ <div class="wrap">
+  <h2>어떻게 만들었고, 무엇이 통했나</h2>
+  <p class="mute" style="max-width:52em;margin:0 0 22px">각 지표는 거래대금 10억 이상 종목의 평균·표준편차로 Z점수화(5%/95%에서 절단)하고 축별로 평균했습니다. 실적은 공시 마감 이후에만 사용(1~3분기 +45일, 4분기 +90일)해 미래 정보를 쓰지 않았습니다.</p>
+  <div class="g3">
+   <div>
+    <h3 style="margin:0">최종 비중</h3>
+    <div class="wbar"><div style="width:10%;background:#e3fbec">10</div><div style="width:20%;background:#cdf8de">지속 20</div><div style="width:30%;background:#b8f5d0">수익성 30</div><div style="width:40%;background:#8ee9b4">가치 40</div></div>
+    <p class="small mute" style="margin:0">맨 앞 10은 성장. 1,001개 비중 조합을 시험해 성능이 평평한 구간의 가운데를 골랐고, 과거만 보고 비중을 정하는 워크포워드 검증에서도 IC 0.169로 거의 같았습니다.</p>
+    <h3 style="margin:22px 0 4px">ROE가 오르면 PBR이 오르나?</h3>
+    <p class="small" style="margin:0 0 10px">ROE 개선 자체는 발표 전에 이미 주가에 반영됐습니다. 리레이팅을 가른 건 <b>ROE에 비해 PBR이 싼가</b>였습니다. (2026.3·5·8월, 이후 3개월)</p>
+    <div class="two" id="dbl"></div>
+   </div>
+   <div>
+    <h3 style="margin:0 0 8px">지표별 예측력 (평균 IC)</h3>
+    <div id="fic"></div>
+    <p class="small mute" style="margin:8px 0 0">IC = 점수 순위와 다음 분기 수익률 순위의 상관. 세로선은 0. 수익성·지속성·가치가 강했고, 매출 성장과 ROE 변화는 약했습니다.</p>
+    <h3 style="margin:22px 0 6px">미래 컨센서스를 넣은 이유</h3>
+    <p class="small" style="margin:0 0 10px">증권사가 다루는 종목 안에서는 과거 품질이 차별화되지 않았고, <b>27E 이익 대비 지금 주가</b>가 강했습니다. 그래서 두 그룹으로 나눠 점수화합니다. (2026년 월말 기준, 이후 3개월)</p>
+    <div class="two" id="fwdbox"></div>
+   </div>
+   <div>
+    <h3 style="margin:0 0 8px">기간별 성과</h3>
+    <div class="scroll"><table class="stack" id="ptbl"><thead><tr><th class="l">리밸런싱</th><th>IC</th><th>시장</th><th>상위20%</th><th>하위20%</th></tr></thead><tbody></tbody></table></div>
+   </div>
+  </div>
+  <div style="margin-top:28px;border-top:1px solid var(--line);padding-top:16px;max-width:60em" class="small mute">
+   <b style="color:var(--ink)">한계</b> · 컨센서스 검증은 2026년 10개월뿐이라 미래 축 비중(70%)은 잠정입니다. · 분기 재무가 2024년부터라 검증은 7회뿐입니다. 방향은 일관되지만 숫자는 참고용입니다. · 현재 상장 종목만 대상이라 결과가 약간 좋게 나올 수 있습니다. · 지주사는 연결 영업이익이 커서 가치 점수가 높게 나옵니다(지주사를 빼도 IC 0.176). · 금융업은 매출·OPM 개념이 달라 제외했습니다. · 투자 권유가 아닌 분석 자료입니다.
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pc=(v,d=1)=>v==null?'—':(v>0?'+':'')+(v*100).toFixed(d)+'%';
+const pp=(v,d=1)=>v==null?'—':(v*100).toFixed(d)+'%';
+const nf=(v,d=2)=>v==null?'—':Number(v).toFixed(d);
+const cls=v=>v==null?'':v>0?'up':v<0?'dn':'';
+const why=(n,body,tag='')=>`<div class="wrow"><span class="wn">${n}</span><span class="wb">${body}</span><span class="wt">${tag}</span></div>`;
+const gap=v=>v==null?'':v>=.15?`<span class="badge b-top">${Math.round(v*100)}% 쌈</span>`:v<=-.15?`<span class="badge b-bot">${Math.round(-v/(1+v)*100)}% 비쌈</span>`:'<span class="badge b-mid">적정 수준</span>';
+const tlab=r=>r.t_pct==null?'':r.t_pct>=.8?'상위20%':r.t_pct<.2?'하위20%':'중간';
+const qlab=r=>r.q_pct==null?'':r.q_pct>=.8?'우량':r.q_pct<.2?'취약':'보통';
+const badge=t=>t?`<span class="badge ${/상위|우량|덜/.test(t)?'b-top':/하위|취약|앞서/.test(t)?'b-bot':'b-mid'}">${esc(t)}</span>`:'';
+const liq=r=>r.liq!=null&&r.liq>=10&&r.big!=='금융';
+let R=[],M={},tab='top',page=0,sortK='total',sortD=-1;
+
+function hero(){
+ $('#asof').textContent=M.asof;
+ $('#k5').textContent=pc(M.quint[4]);$('#km').textContent=pc(M.mkt);$('#k1').textContent=pc(M.quint[0]);$('#knet').textContent=pc(M.net);
+ const vals=M.quint, mx=Math.max(...vals,M.mkt)*1.15, mn=Math.min(...vals,M.mkt)*1.15, span=mx-mn, y=v=>(mx-v)/span*100;
+ const z=y(0);
+ $('#qchart').innerHTML=vals.map((v,i)=>{const t=Math.min(y(v),z),h=Math.abs(y(v)-z);
+  const col=v>=0?'var(--up)':'var(--dn)';
+  const lt=v>=0?`top:calc(${t}% - 24px)`:`top:calc(${t+h}% + 4px)`;
+  return `<div class="qcol"><div class="qbar" style="top:${t}%;height:${h}%;background:${col};opacity:${.55+.09*i}"></div><div class="qlab num" style="${lt}">${pc(v)}</div><div class="qname">${i==0?'하위':i==4?'상위':'Q'+(i+1)}</div></div>`}).join('')
+  +`<div class="axis" style="top:${z}%"></div><div class="mline" style="top:${y(M.mkt)}%"></div><div class="mtag" style="top:${y(M.mkt)}%">시장 ${pc(M.mkt)}</div>`;
+}
+function method(){
+ $('#fic').innerHTML=M.fic.map(f=>{const w=Math.abs(f.ic)/0.2*75,l=f.ic>=0?25:25-w;
+  return `<div class="icrow"><span>${esc(f.n)} <span class="mute">${esc(f.p)}</span></span><div class="ictr"><i style="left:${l}%;width:${w}%;background:${f.ic>=0?'var(--up)':'var(--dn)'}"></i></div><span class="num" style="text-align:right">${nf(f.ic,3)}</span></div>`}).join('');
+ const order=['ROE개선+PBR싸다','ROE악화+PBR싸다','ROE개선+PBR비싸다','ROE악화+PBR비싸다'];
+ $('#dbl').innerHTML=order.map(k=>{const d=M.dbl.find(x=>x.k===k)||{};
+  return `<div><span class="small">${esc(k.replace('+',' + ').replace('싸다','쌈').replace('비싸다','비쌈'))}</span><b class="num ${cls(d.rr)}">${pc(d.rr)}</b><span class="small mute">리레이팅 · 초과수익 ${pc(d.ex)}</span></div>`}).join('');
+ const F=M.fwd;if(F)$('#fwdbox').innerHTML=[['컨센서스 종목 · 과거실적 점수',F.past_cov],['컨센서스 종목 · 미래 축',F.fut],['컨센서스 종목 · 미래70+과거30 (채택)',F.blend],['컨센서스 없는 종목 · 과거실적 점수 (채택)',F.past_non]].map(([n,x])=>`<div><span class="small">${n}</span><b class="num">IC ${nf(x.ic,3)}</b><span class="small mute">양(+) ${esc(x.pos)} · 상위20% ${pc(x.top)}</span></div>`).join('');
+ $('#ptbl tbody').innerHTML=M.periods.map(p=>`<tr><td class="l">${esc(p.d)}</td><td class="num">${nf(p.ic,3)}</td><td class="num ${cls(p.mkt)}">${pc(p.mkt)}</td><td class="num ${cls(p.q5)}">${pc(p.q5)}</td><td class="num ${cls(p.q1)}">${pc(p.q1)}</td></tr>`).join('');
+}
+// search
+function find(s){s=s.trim();if(!s)return[];const sl=s.toLowerCase();
+ const ex=R.filter(r=>r.code===s||r.name===s);const pt=R.filter(r=>!ex.includes(r)&&(r.name.toLowerCase().includes(sl)||r.code.startsWith(s)));return ex.concat(pt).slice(0,8)}
+function showSug(){const L=find($('#q').value),b=$('#sug');
+ if(!L.length){b.style.display='none';return}
+ b.innerHTML=L.map(r=>`<button data-c="${esc(r.code)}"><span>${esc(r.name)} <span class="mute small">${esc(r.code)} · ${esc(r.mid||'')}</span></span>${badge(tlab(r))}</button>`).join('');b.style.display='block'}
+function show(code){const r=R.find(x=>x.code===code);if(!r)return;$('#sug').style.display='none';$('#q').value=r.name;
+ const peers=R.filter(x=>x.mid===r.mid&&x.total!=null).sort((a,b)=>b.total-a.total);const pr=peers.findIndex(x=>x.code===r.code)+1;
+ const pil=[['성장','z_성장'],['지속성','z_지속성'],['수익성','z_수익성'],['가치','z_가치'],['미래','fwd']].filter(([n,k])=>k!=='fwd'||r.fwd!=null).map(([n,k])=>{const v=r[k];
+  const w=v==null?0:Math.min(Math.abs(v),3)/3*50,l=v==null?50:v>=0?50:50-w;
+  return `<div class="pil"><span>${n}</span><div class="ptrack"><i style="left:${l}%;width:${w}%;background:${v>=0?'var(--up)':'var(--dn)'}"></i></div><span class="num" style="text-align:right">${nf(v)}</span></div>`}).join('');
+ const NS=/점수 없음/.test(r.basis||'');
+ const m=(lab,v,c='')=>`<div><span>${lab}</span><b class="num ${c}">${v}</b></div>`;
+ $('#card').innerHTML=`<div class="card"><div>
+  <div class="small mute">${esc(r.code)} · ${esc(r.mkt||'')} · ${esc(r.big||'')} › ${esc(r.mid||'')}</div>
+  <h2 style="margin:4px 0 10px">${esc(r.name)}</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">${r.basis?`<span class="badge b-mid">${esc(r.basis)}</span>`:''} ${badge(tlab(r)?'종합 '+tlab(r):'')} ${badge(qlab(r)?'품질 '+qlab(r):'')} ${r.reflect?badge('반영도 '+r.reflect):''}</div>
+  ${NS?`<p style="margin:0 0 12px;font-size:15px;line-height:1.6">${r.big==='금융'?'금융업(은행·증권·보험)은 매출·영업이익률 잣대가 맞지 않아 품질점수를 매기지 않습니다.':'분기 재무 자료가 없어 품질점수를 매기지 않습니다.'} 주가, PBR, 증권사 추정치 기준 PER·ROE만 보여 드립니다.</p>`:''}
+  <div style="display:${NS?'none':'flex'};gap:28px;flex-wrap:wrap;margin-bottom:12px">
+   <div><span class="small mute">종합점수</span><div class="num" style="font-size:38px;font-weight:700;line-height:1.1">${nf(r.total)}</div></div>
+   <div><span class="small mute">백분위</span><div class="num" style="font-size:24px;font-weight:700">${r.t_pct==null?'—':Math.round(r.t_pct*100)+'%'}</div></div>
+   <div><span class="small mute">그룹 내 순위</span><div class="num" style="font-size:24px;font-weight:700">${r.rank?r.rank+' / '+r.grp_n:'—'}</div></div>
+   <div><span class="small mute">업종 내</span><div class="num" style="font-size:24px;font-weight:700">${pr?pr+' / '+peers.length:'—'}</div></div></div>
+  ${NS?'':pil}
+  <p class="small mute" style="margin:6px 0 0">${NS?'':r.fwd!=null?`종합 = 미래 70% + 과거실적 ${nf(r.past)} 30%`:'종합 = 과거실적 점수 (컨센서스 없음)'}</p>
+  ${r.warn?`<p class="small dn" style="margin:10px 0 0">주의: ${esc(r.warn)}</p>`:''}
+  <p class="small mute" style="margin:8px 0 0">${esc(r.prod||'')}</p></div>
+  <div>
+  <div class="why">
+   ${NS?why('지표',`PBR <b class="num">${nf(r.pbr)}</b> · 27E ROE <b class="num">${pp(r.roef)}</b> · EPS 성장 26→27 <b class="num ${cls(r.eps_g)}">${pc(r.eps_g)}</b>`)+why('PER',`26E <b class="num">${nf(r.per26,1)}</b> → 27E <b class="num">${nf(r.per27,1)}</b>`):''}
+   ${NS?'':why('성장',`매출 <b class="num ${cls(r.g_ttm)}">${pc(r.g_ttm)}</b> <span class="mute">최근 1년</span> · 최근 분기 <b class="num ${cls(r.g_q)}">${pc(r.g_q)}</b>`)}
+   ${NS?'':why('지속성',`최근 4분기 중 <b class="num">${r.pos_share==null?'—':Math.round(r.pos_share*4)}분기</b> 매출 증가 · 이익률 흔들림 <b>${r.opm_vol==null?'—':r.opm_vol<.03?'작음':r.opm_vol<.08?'보통':'큼'}</b>`)}
+   ${NS?'':why('수익성',`영업이익률 <b class="num">${pp(r.opm)}</b> · ROE <b class="num">${pp(r.roe)}</b>`)}
+   ${NS?'':why('가치',`PBR <b class="num">${nf(r.pbr)}</b> <span class="mute">← ROE로 보면 적정 ${nf(r.fair_pbr)}</span>`,gap(r.pbr_disc))}
+   ${!NS&&r.per27!=null?why('미래',`PER 26E <b class="num">${nf(r.per26,1)}</b> → 27E <b class="num">${nf(r.per27,1)}</b> <span class="mute">← 이익 성장(${pc(r.eps_g)})으로 보면 적정 ${nf(r.per_fair,1)}</span>`,gap(r.per_gap)):''}
+  </div>
+  <p class="small mute" style="margin:12px 0 0">시가총액 ${r.mcap==null?'—':r.mcap>=1e4?(r.mcap/1e4).toLocaleString(undefined,{maximumFractionDigits:1})+'조':r.mcap.toLocaleString()+'억'} · 하루 거래대금 ${r.liq==null?'—':Math.round(r.liq).toLocaleString()+'억'} · 3개월 주가 <span class="${cls(r.mom3)}">${pc(r.mom3)}</span></p>
+  <details class="more"><summary>숫자 전체 보기</summary><div class="mets">
+   ${m('매출성장 TTM',pc(r.g_ttm),cls(r.g_ttm))}${m('최근분기 매출 YoY',pc(r.g_q),cls(r.g_q))}${m('매출 증가 분기 비율',r.pos_share==null?'—':Math.round(r.pos_share*100)+'%')}
+   ${m('OPM TTM',pp(r.opm))}${m('분기 OPM 변동성',pp(r.opm_vol))}${m('ROE TTM',pp(r.roe))}
+   ${m('ROE 1년 변화',r.d_roe==null?'—':(r.d_roe>0?'+':'')+(r.d_roe*100).toFixed(1)+'%p',cls(r.d_roe))}${m('PBR',nf(r.pbr))}${m('적정 PBR (ROE 기준)',nf(r.fair_pbr))}
+   ${m('적정 PBR 대비 여유',pc(r.pbr_disc,0),cls(r.pbr_disc))}${m('영업이익 / 시총',pp(r.ey))}${m('3개월 주가',pc(r.mom3),cls(r.mom3))}
+   ${r.per27!=null||r.roef!=null?m('26E PER',nf(r.per26,1))+m('27E PER',nf(r.per27,1))+m('적정 27E PER (성장 대비)',nf(r.per_fair,1))+m('27E PER 여유',pc(r.per_gap,0),cls(r.per_gap))+m('EPS 성장 26→27',pc(r.eps_g),cls(r.eps_g))+m('27E ROE',pp(r.roef))+m('적정 PBR (27E ROE)',nf(r.pbr_fair_f)):''}
+   ${m('품질점수',nf(r.quality))}
+  </div></details>
+  <p class="small mute" style="margin:14px 0 6px">같은 업종(${esc(r.mid||'')}) 상위</p>
+  <div class="small">${peers.slice(0,6).map((p,i)=>`<a href="#search" data-c="${esc(p.code)}" style="color:inherit;${p.code===r.code?'font-weight:700':''}">${i+1}. ${esc(p.name)} <span class="num mute">${nf(p.total)}</span></a>`).join(' · ')}</div>
+  </div></div>`;
+}
+$('#q').addEventListener('input',showSug);
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){const L=find(e.target.value);if(L[0])show(L[0].code)}if(e.key==='Escape')$('#sug').style.display='none'});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){e.preventDefault();show(b.dataset.c);$('#search').scrollIntoView({behavior:'smooth'})}else if(!e.target.closest('.sbox'))$('#sug').style.display='none'});
+// list
+const COLS=[['name','종목명','l'],['mid','산업(중)','l'],['basis','기준','l'],['total','종합'],['past','과거'],['fwd','미래'],['quality','품질'],['z_성장','성장'],['z_지속성','지속'],['z_수익성','수익'],['z_가치','가치'],['opm','OPM'],['roe','ROE'],['pbr','PBR'],['per26','26E PER'],['per27','27E PER'],['per_gap','PER 여유'],['mom3','3개월'],['reflect','반영도','l']];
+const COLS_FV=[['name','종목명','l'],['mid','산업(중)','l'],['per26','26E PER'],['per27','27E PER'],['per_fair','적정 PER'],['per_gap','PER 여유'],['eps_g','EPS 성장 26→27'],['pbr','PBR'],['pbr_fair_f','적정 PBR'],['eps_path','27E EPS 경로 (6개월 전→3개월 전→최근)','l'],['eps_dir','추정치','l'],['mom3','3개월'],['cyc','주의','l'],['reflect','반영도','l']];
+const NOTES={fv:'27E 이익 대비 지금 주가가 싼 종목(미래 축 상위 20%, 컨센서스 있는 거래대금 10억↑). 2026년 검증에서 3개월 뒤 8번 모두 평균을 이겼습니다. 추정치가 깎이는 중이면 싼 게 아니라 이익이 줄어드는 것일 수 있어 기본으로 뺍니다. "사이클"은 반도체·정유·해운·화학·철강처럼 지금 이익이 정점일 수 있는 업종입니다.',top:'각 그룹(컨센서스 반영 / 실적만) 안에서 종합점수 상위 20%. "(저)"는 거래대금 하루 10억 미만 저유동성 종목입니다.',gq:'품질점수 상위 20%이면서 반영도 분석에서 "덜 따라감"으로 나온 종목 — 두 분석의 교집합.',all:'모든 종목. 행을 누르면 위 검색 카드에 자세히 나옵니다.'};
+function listRows(){let L=R.filter(r=>r.total!=null);
+ if(tab==='fv'){L=L.filter(r=>r.fv_pct!=null&&r.fv_pct>=.8&&liq(r));if($('#ftrap').checked)L=L.filter(r=>r.eps_dir!=='하향'&&r.eps_dir!=='이력부족'&&r.big!=='지주사'&&!/적자/.test(r.warn||''))}
+ if(tab==='top')L=L.filter(r=>(liq(r)||r.basis==='컨센서스 반영(저)')&&r.t_pct>=.8);if(tab==='gq')L=L.filter(r=>r.q_pct>=.8&&r.reflect==='덜 따라감');
+ if($('#fliq').checked)L=L.filter(liq);if($('#fhold').checked)L=L.filter(r=>r.big!=='지주사');
+ const b=$('#fbig').value;if(b)L=L.filter(r=>r.big===b);
+ return L.sort((a,c)=>{const x=a[sortK],y=c[sortK];if(x==null)return 1;if(y==null)return -1;return(typeof x==='string'?x.localeCompare(y):x-y)*sortD})}
+const ek=v=>v==null?'—':Math.abs(v)>=1e4?(v/1e4).toFixed(1)+'만':Math.round(v).toLocaleString();
+function fmt(k,v,r){if(k==='eps_path')return Array.isArray(v)?v.map(ek).join(' → '):'—';if(k==='eps_dir')return v?`<span class="badge ${v==='상향'?'b-top':v==='하향'?'b-bot':'b-mid'}">${esc(v)}</span>`:'';if(k==='cyc')return [v?'사이클':'',r&&r.big==='지주사'?'지주사':'',r&&/적자/.test(r.warn||'')?'적자':''].filter(Boolean).join(' · ');if(k==='per_fair')return nf(v,1);if(k==='pbr_fair_f')return nf(v);if(k==='eps_g')return pc(v,0);if(['total','past','fwd','quality','z_성장','z_지속성','z_수익성','z_가치','pbr'].includes(k))return nf(v);if(k==='per27'||k==='per26')return nf(v,1);if(['pbr_disc','mom3','per_gap'].includes(k))return pc(v,0);if(k==='opm'||k==='roe')return pp(v);return esc(v??'')}
+function renderList(){const CC=tab==='fv'?COLS_FV:COLS;$('#ftrapL').hidden=tab!=='fv';const L=listRows(),n=Math.max(1,Math.ceil(L.length/50));page=Math.min(page,n-1);
+ $('#tabnote').textContent=NOTES[tab];$('#cnt').textContent=L.length+'개';
+ $('#tbl thead').innerHTML='<tr>'+CC.map(([k,h,c])=>`<th class="${c||''}" data-k="${k}">${h}${sortK===k?(sortD<0?' ↓':' ↑'):''}</th>`).join('')+'</tr>';
+ $('#tbl tbody').innerHTML=L.slice(page*50,page*50+50).map(r=>'<tr data-c="'+esc(r.code)+'">'+CC.map(([k,h,c])=>`<td class="${c?c:'num '+(['pbr_disc','per_gap','mom3','eps_g','z_성장','z_지속성','z_수익성','z_가치','total','past','fwd','quality'].includes(k)?cls(r[k]):'')}">${k==='name'?'<b>'+esc(r.name)+'</b>':fmt(k,r[k],r)}</td>`).join('')+'</tr>').join('')||`<tr><td class="l" colspan="17">${tab==='fv'&&!M.cols.includes('fv_pct')?'이 목록은 오늘 저녁 자동 갱신(18:40) 뒤부터 나옵니다.':'조건에 맞는 종목이 없습니다.'}</td></tr>`;
+ $('#pinfo').textContent=(page+1)+' / '+n;$('#prev').disabled=page===0;$('#next').disabled=page>=n-1}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;page=0;if(tab==='fv'){sortK='per_gap';sortD=-1}else if(sortK==='per_gap'){sortK='total';sortD=-1}
+ document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$('#fliq').checked=tab==='all';renderList()});
+$('#tbl').addEventListener('click',e=>{const th=e.target.closest('th');if(th){const k=th.dataset.k;sortD=sortK===k?-sortD:(['name','mid','reflect','basis'].includes(k)?1:-1);sortK=k;renderList()}});
+['#fbig','#fhold','#fliq','#ftrap'].forEach(s=>$(s).addEventListener('change',()=>{page=0;renderList()}));
+$('#prev').addEventListener('click',()=>{page--;renderList()});$('#next').addEventListener('click',()=>{page++;renderList()});
+function industry(){const g={};R.filter(r=>liq(r)&&r.total!=null).forEach(r=>{const k=r.big+'|'+r.mid;(g[k]=g[k]||[]).push(r)});
+ const rows=Object.entries(g).map(([k,L])=>{const t=L.filter(r=>r.t_pct>=.8).sort((a,b)=>b.total-a.total);return{b:k.split('|')[0],m:k.split('|')[1],n:L.length,t,avg:L.reduce((s,r)=>s+r.total,0)/L.length}}).sort((a,b)=>b.t.length-a.t.length||b.avg-a.avg);
+ $('#itbl tbody').innerHTML=rows.map(x=>`<tr><td class="l">${esc(x.b)}</td><td class="l">${esc(x.m)}</td><td class="num">${x.n}</td><td class="num"><b>${x.t.length}</b></td><td class="num ${cls(x.avg)}">${nf(x.avg)}</td><td class="l" style="white-space:normal">${x.t.map(r=>`<a href="#search" data-c="${esc(r.code)}" style="color:inherit">${esc(r.name)}</a>`).join(', ')}</td></tr>`).join('')}
+fetch('https://hisasimitsui-ai.github.io/stock-report-cef6cd/quality/data.json?v='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r}).catch(()=>fetch('data.json')).then(r=>r.json()).then(d=>{M=d.meta;R=d.rows.map(a=>Object.fromEntries(M.cols.map((c,i)=>[c,a[i]])));
+ [...new Set(R.map(r=>r.big).filter(Boolean))].sort().forEach(b=>{const o=document.createElement('option');o.value=b;o.textContent=b;$('#fbig').appendChild(o)});
+ hero();method();renderList();industry();
+ const hc=()=>{const m=location.hash.match(/c=([0-9A-Za-z]{6})/);return m?m[1]:null};
+ const h=hc();show(h&&R.some(x=>x.code===h)?h:'005930');if(h)setTimeout(()=>$('#search').scrollIntoView(),50);
+ window.addEventListener('hashchange',()=>{const c=hc();if(c){show(c);$('#search').scrollIntoView({behavior:'smooth'})}})}).catch(e=>{$('#loading').textContent='데이터를 불러오지 못했습니다: '+e.message});
+}
+</script>
+<script src="dart.js"></script><script src="store.js"></script>
+<script>
+(()=>{const ST=window.STORE;let cur=null,ed=false;const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function box(){const c=document.getElementById('card');if(!c||!cur)return;let d=document.getElementById('mine');if(!d){d=document.createElement('div');d.id='mine';d.className='mine';c.after(d)}
+ const r=(typeof R!=='undefined'?R:[]).find(x=>x.code===cur)||{name:cur},m=ST.M[cur],on=ST.picked(cur);
+ d.innerHTML=`<div class="acts"><button data-pk class="${on?'on':''}">${on?'★ 비교 목록에 담김 (빼기)':'☆ 비교 목록에 담기'}</button><button data-ask="${e(cur)}" data-name="${e(r.name)}">질문하기</button></div>`+
+ (ed?`<div class="memo"><h3>내 메모</h3><textarea id="mtext">${e(m?m.text:'')}</textarea><div class="bt"><button data-m="save">저장</button><button data-m="cancel">취소</button>${m?'<button data-m="del">삭제</button>':''}<small>${e(ST.where())}</small></div></div>`
+ :`<div class="memo"><h3>내 메모</h3><div class="txt">${m?ST.fmt(m.text):'<small>아직 메모가 없습니다.</small>'}</div><div class="bt"><button data-m="edit">${m?'메모 고치기':'메모 쓰기'}</button>${m?`<small>마지막 저장 ${e(m.at||'')}</small>`:''}</div></div>`)}
+const o=window.show;window.show=function(code){o(code);cur=code;ed=false;box()};
+ST.on(()=>{if(!ed)box()});
+document.addEventListener('click',ev=>{const d=document.getElementById('mine');if(!d||!d.contains(ev.target))return;
+ if(ev.target.closest('[data-pk]')){ST.togglePick(cur);box();return}
+ const b=ev.target.closest('[data-m]');if(!b)return;const a=b.dataset.m;
+ if(a==='edit'){ed=true;box();document.getElementById('mtext').focus()}else if(a==='cancel'){ed=false;box()}
+ else if(a==='save'){const v=document.getElementById('mtext').value;ed=false;ST.putMemo(cur,v);box()}else if(a==='del'){ed=false;ST.putMemo(cur,'');box()}});
+})();
+</script></body>
+</html>
