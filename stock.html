@@ -31,7 +31,7 @@ pre,.scroll{overflow-x:auto}
 .acts button.on{background:#fff6d6;border-color:#b8860b;color:#7a5a00}
 .memo{padding:16px 18px;background:#f1e9fb;border-left:5px solid #6b3fa0;color:#222}.memo h3{margin:0 0 6px;font-size:15px;color:#6b3fa0}
 .memo .txt{white-space:pre-wrap;line-height:1.7}.memo textarea{width:100%;min-height:120px;font:15px/1.6 "Noto Sans KR",system-ui,sans-serif;box-sizing:border-box}
-.memo .bt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.fnl{margin:12px 0 0;line-height:1.8}.fnl small{color:#666}.up{color:#d1242f}.dn{color:#1a5fd0}</style></head>
+.memo .bt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.fnl{margin:12px 0 0;line-height:1.8}.fnl small{color:#666}.up{color:#d1242f}.dn{color:#1a5fd0}</style><script src="fn.js"></script><script src="adj.js"></script></head>
 <body>
 
 <style>
@@ -251,7 +251,7 @@ function show(code){const r=R.find(x=>x.code===code);if(!r)return;$('#sug').styl
    ${NS?'':why('성장',`매출 <b class="num ${cls(r.g_ttm)}">${pc(r.g_ttm)}</b> <span class="mute">최근 1년</span> · 최근 분기 <b class="num ${cls(r.g_q)}">${pc(r.g_q)}</b>`)}
    ${NS?'':why('지속성',`최근 4분기 중 <b class="num">${r.pos_share==null?'—':Math.round(r.pos_share*4)}분기</b> 매출 증가 · 이익률 흔들림 <b>${r.opm_vol==null?'—':r.opm_vol<.03?'작음':r.opm_vol<.08?'보통':'큼'}</b>`)}
    ${NS?'':why('수익성',`영업이익률 <b class="num">${pp(r.opm)}</b> · ROE <b class="num">${pp(r.roe)}</b>`)}
-   ${NS?'':why('가치',`PBR <b class="num">${nf(r.pbr)}</b> <span class="mute">← ROE로 보면 적정 ${nf(r.fair_pbr)}</span>`,gap(r.pbr_disc))}
+   ${NS?'':why('가치',`PBR <b class="num">${nf(r.pbr)}</b>${r.pbr_orig!=null?` <span class="mute" title="지배주주 자본 기준(FnGuide BPS)으로 바꾼 값">(지배주주 기준 · 원본 ${nf(r.pbr_orig)})</span>`:""} <span class="mute">← ROE로 보면 적정 ${nf(r.fair_pbr)}</span>`,gap(r.pbr_disc))}
    ${!NS&&r.per27!=null?why('미래',`PER 26E <b class="num">${nf(r.per26,1)}</b> → 27E <b class="num">${nf(r.per27,1)}</b> <span class="mute">← 이익 성장(${pc(r.eps_g)})으로 보면 적정 ${nf(r.per_fair,1)}</span>`,gap(r.per_gap)):''}
   </div>
   <p class="small mute" style="margin:12px 0 0">시가총액 ${r.mcap==null?'—':r.mcap>=1e4?(r.mcap/1e4).toLocaleString(undefined,{maximumFractionDigits:1})+'조':r.mcap.toLocaleString()+'억'} · 하루 거래대금 ${r.liq==null?'—':Math.round(r.liq).toLocaleString()+'억'} · 3개월 주가 <span class="${cls(r.mom3)}">${pc(r.mom3)}</span></p>
@@ -295,7 +295,7 @@ $('#prev').addEventListener('click',()=>{page--;renderList()});$('#next').addEve
 function industry(){const g={};R.filter(r=>liq(r)&&r.total!=null).forEach(r=>{const k=r.big+'|'+r.mid;(g[k]=g[k]||[]).push(r)});
  const rows=Object.entries(g).map(([k,L])=>{const t=L.filter(r=>r.t_pct>=.8).sort((a,b)=>b.total-a.total);return{b:k.split('|')[0],m:k.split('|')[1],n:L.length,t,avg:L.reduce((s,r)=>s+r.total,0)/L.length}}).sort((a,b)=>b.t.length-a.t.length||b.avg-a.avg);
  $('#itbl tbody').innerHTML=rows.map(x=>`<tr><td class="l">${esc(x.b)}</td><td class="l">${esc(x.m)}</td><td class="num">${x.n}</td><td class="num"><b>${x.t.length}</b></td><td class="num ${cls(x.avg)}">${nf(x.avg)}</td><td class="l" style="white-space:normal">${x.t.map(r=>`<a href="#search" data-c="${esc(r.code)}" style="color:inherit">${esc(r.name)}</a>`).join(', ')}</td></tr>`).join('')}
-fetch('https://hisasimitsui-ai.github.io/stock-report-cef6cd/quality/data.json?v='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r}).catch(()=>fetch('data.json')).then(r=>r.json()).then(d=>{M=d.meta;R=d.rows.map(a=>Object.fromEntries(M.cols.map((c,i)=>[c,a[i]])));
+fetch('https://hisasimitsui-ai.github.io/stock-report-cef6cd/quality/data.json?v='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r}).catch(()=>fetch('data.json')).then(r=>r.json()).then(d=>{try{window.ADJPBR&&ADJPBR(d,window.FN||{})}catch(e){console.error(e)}return d}).then(d=>{M=d.meta;R=d.rows.map(a=>Object.fromEntries(M.cols.map((c,i)=>[c,a[i]])));
  [...new Set(R.map(r=>r.big).filter(Boolean))].sort().forEach(b=>{const o=document.createElement('option');o.value=b;o.textContent=b;$('#fbig').appendChild(o)});
  hero();method();renderList();industry();
  const hc=()=>{const m=location.hash.match(/c=([0-9A-Za-z]{6})/);return m?m[1]:null};
@@ -303,13 +303,13 @@ fetch('https://hisasimitsui-ai.github.io/stock-report-cef6cd/quality/data.json?v
  window.addEventListener('hashchange',()=>{const c=hc();if(c){show(c);$('#search').scrollIntoView({behavior:'smooth'})}})}).catch(e=>{$('#loading').textContent='데이터를 불러오지 못했습니다: '+e.message});
 }
 </script>
-<script src="fn.js"></script><script src="dart.js"></script><script src="store.js"></script>
+<script src="dart.js"></script><script src="store.js"></script>
 <script>
 (()=>{const ST=window.STORE;let cur=null,ed=false;const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function box(){const c=document.getElementById('card');if(!c||!cur)return;let d=document.getElementById('mine');if(!d){d=document.createElement('div');d.id='mine';d.className='mine';c.after(d)}
  const r={name:(document.querySelector('#card h2,#card .card b,#card strong')||{}).textContent||cur},m=ST.M[cur],on=ST.picked(cur);
  const f=(window.FN||{})[cur]||{},nf=v=>Number(v).toLocaleString('ko-KR');
- d.innerHTML=(f.pbr||f.nps?`<div class="fnl">${f.pbr?`<b>PBR(지배주주 자본 기준) ${f.pbr.toFixed(2)}배</b> <small>= 주가 ${nf(f.px)}원 ÷ BPS ${nf(f.bps)}원 (${e(f.bq)} 실적, FnGuide · 주가 수집 ${e(window.FNDATE)})</small>`:''}${f.nps?`<div>국민연금 지분 <b>${f.nps[0]}%</b> <small>(기준일 ${e(f.nps[1])}, FnGuide 주요주주)</small></div>`:''}</div>`:'')+`<div class="acts"><button data-pk class="${on?'on':''}">${on?'★ 비교 목록에 담김 (빼기)':'☆ 비교 목록에 담기'}</button><button data-ask="${e(cur)}" data-name="${e(r.name)}">질문하기</button></div>`+
+ d.innerHTML=(f.nps?`<div class="fnl">${f.nps?`<div>국민연금 지분 <b>${f.nps[0]}%</b> <small>(기준일 ${e(f.nps[1])}, FnGuide 주요주주)</small></div>`:''}</div>`:'')+`<div class="acts"><button data-pk class="${on?'on':''}">${on?'★ 비교 목록에 담김 (빼기)':'☆ 비교 목록에 담기'}</button><button data-ask="${e(cur)}" data-name="${e(r.name)}">질문하기</button></div>`+
  (ed?`<div class="memo"><h3>내 메모</h3><textarea id="mtext">${e(m?m.text:'')}</textarea><div class="bt"><button data-m="save">저장</button><button data-m="cancel">취소</button>${m?'<button data-m="del">삭제</button>':''}<small>${e(ST.where())}</small></div></div>`
  :`<div class="memo"><h3>내 메모</h3><div class="txt">${m?ST.fmt(m.text):'<small>아직 메모가 없습니다.</small>'}</div><div class="bt"><button data-m="edit">${m?'메모 고치기':'메모 쓰기'}</button>${m?`<small>마지막 저장 ${e(m.at||'')}</small>`:''}</div></div>`)}
 new MutationObserver(()=>{const c=document.getElementById('card');const m=(c.textContent||'').match(/^\s*([0-9A-Z]{6}) ·/);if(m&&m[1]!==cur){cur=m[1];ed=false;box()}}).observe(document.getElementById('card'),{childList:true});
