@@ -47,7 +47,7 @@ const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const terms=t=>t.split(GRX).map((p,i)=>i%2?`<button type="button" class="gterm" data-g="${E(p)}">${E(p)}</button>`:E(p)).join('');
 const deco=t=>t.split(/(https?:\/\/[^\s]+)/).map((p,i)=>i%2?`<a href="${E(p)}" target="_blank" rel="noopener">${/dart\.fss/.test(p)?'DART 원문 보기 ↗':E(p)}</a>`:terms(p)).join('');
 const seg=l=>l.split(/([▲▼][^▲▼/]*)/).map((p,i)=>!p?'':p[0]==='▲'?`<span class="g-up">${deco(p)}</span>`:p[0]==='▼'?`<span class="g-dn">${deco(p)}</span>`:deco(p)).join('');
-S.fmt=t=>`<div class="gmemo">${String(t||'').split('\n').map(l=>{const s=l.trim();if(!s)return '';const tt=/^\[.*\]$/.test(s);return `<div class="gl${tt?' gt':''}">${tt?E(s):seg(l)}</div>`}).join('')}</div>`;
+S.fmt=t=>`<div class="gmemo">${String(t||'').split('\n').map(l=>{const s=l.trim();if(!s)return '';const tt=/^\[.*\]$/.test(s);const ex=s.match(/^(기대|최대 ?리스크)\s*[:：]\s*(.*)$/);if(ex)return `<div class="gl ${ex[1]==='기대'?'g-up':'g-dn'}"><b>${E(ex[1])}:</b> ${deco(ex[2])}</div>`;return `<div class="gl${tt?' gt':''}">${tt?E(s):seg(l)}</div>`}).join('')}</div>`;
 const css=document.createElement('style');css.textContent=`.gmemo{white-space:normal;line-height:1.65}.gmemo .gl{margin:2px 0}.gmemo .gt{font-weight:800;font-size:1.05em}
 .g-up{color:light-dark(#d1242f,#ff6b6b)}.g-dn{color:light-dark(#1a5fd0,#6ea8ff)}
 .gmemo button.gterm{font:inherit!important;color:inherit!important;background:none!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;min-height:0!important;height:auto!important;line-height:inherit!important;display:inline!important;cursor:help;text-decoration:underline dotted;text-underline-offset:3px;box-shadow:none!important}
