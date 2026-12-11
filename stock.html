@@ -31,7 +31,7 @@ pre,.scroll{overflow-x:auto}
 .acts button.on{background:#fff6d6;border-color:#b8860b;color:#7a5a00}
 .memo{padding:16px 18px;background:#f1e9fb;border-left:5px solid #6b3fa0;color:#222}.memo h3{margin:0 0 6px;font-size:15px;color:#6b3fa0}
 .memo .txt{white-space:pre-wrap;line-height:1.7}.memo textarea{width:100%;min-height:120px;font:15px/1.6 "Noto Sans KR",system-ui,sans-serif;box-sizing:border-box}
-.memo .bt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.up{color:#d1242f}.dn{color:#1a5fd0}</style></head>
+.memo .bt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.fnl{margin:12px 0 0;line-height:1.8}.fnl small{color:#666}.up{color:#d1242f}.dn{color:#1a5fd0}</style></head>
 <body>
 
 <style>
@@ -303,12 +303,13 @@ fetch('https://hisasimitsui-ai.github.io/stock-report-cef6cd/quality/data.json?v
  window.addEventListener('hashchange',()=>{const c=hc();if(c){show(c);$('#search').scrollIntoView({behavior:'smooth'})}})}).catch(e=>{$('#loading').textContent='데이터를 불러오지 못했습니다: '+e.message});
 }
 </script>
-<script src="dart.js"></script><script src="store.js"></script>
+<script src="fn.js"></script><script src="dart.js"></script><script src="store.js"></script>
 <script>
 (()=>{const ST=window.STORE;let cur=null,ed=false;const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function box(){const c=document.getElementById('card');if(!c||!cur)return;let d=document.getElementById('mine');if(!d){d=document.createElement('div');d.id='mine';d.className='mine';c.after(d)}
  const r={name:(document.querySelector('#card h2,#card .card b,#card strong')||{}).textContent||cur},m=ST.M[cur],on=ST.picked(cur);
- d.innerHTML=`<div class="acts"><button data-pk class="${on?'on':''}">${on?'★ 비교 목록에 담김 (빼기)':'☆ 비교 목록에 담기'}</button><button data-ask="${e(cur)}" data-name="${e(r.name)}">질문하기</button></div>`+
+ const f=(window.FN||{})[cur]||{},nf=v=>Number(v).toLocaleString('ko-KR');
+ d.innerHTML=(f.pbr||f.nps?`<div class="fnl">${f.pbr?`<b>PBR(지배주주 자본 기준) ${f.pbr.toFixed(2)}배</b> <small>= 주가 ${nf(f.px)}원 ÷ BPS ${nf(f.bps)}원 (${e(f.bq)} 실적, FnGuide · 주가 수집 ${e(window.FNDATE)})</small>`:''}${f.nps?`<div>국민연금 지분 <b>${f.nps[0]}%</b> <small>(기준일 ${e(f.nps[1])}, FnGuide 주요주주)</small></div>`:''}</div>`:'')+`<div class="acts"><button data-pk class="${on?'on':''}">${on?'★ 비교 목록에 담김 (빼기)':'☆ 비교 목록에 담기'}</button><button data-ask="${e(cur)}" data-name="${e(r.name)}">질문하기</button></div>`+
  (ed?`<div class="memo"><h3>내 메모</h3><textarea id="mtext">${e(m?m.text:'')}</textarea><div class="bt"><button data-m="save">저장</button><button data-m="cancel">취소</button>${m?'<button data-m="del">삭제</button>':''}<small>${e(ST.where())}</small></div></div>`
  :`<div class="memo"><h3>내 메모</h3><div class="txt">${m?ST.fmt(m.text):'<small>아직 메모가 없습니다.</small>'}</div><div class="bt"><button data-m="edit">${m?'메모 고치기':'메모 쓰기'}</button>${m?`<small>마지막 저장 ${e(m.at||'')}</small>`:''}</div></div>`)}
 new MutationObserver(()=>{const c=document.getElementById('card');const m=(c.textContent||'').match(/^\s*([0-9A-Z]{6}) ·/);if(m&&m[1]!==cur){cur=m[1];ed=false;box()}}).observe(document.getElementById('card'),{childList:true});
