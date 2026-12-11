@@ -160,9 +160,10 @@ all();
 (async()=>{let d=null;try{const r=await fetch('https://hisasimitsui-ai.github.io/stock-report-cef6cd/quality/data.json?v='+Date.now(),{cache:'no-store'});if(r.ok)d=await r.json()}catch(e){}
  if(!d){try{d=await (await fetch('data.json')).json()}catch(e){return}}
  try{window.ADJPBR&&ADJPBR(d,window.FN||{})}catch(e){console.error(e)}
+ try{const b=await (await fetch('https://hisasimitsui-ai.github.io/stock-report-cef6cd/quality/board.json?t='+Date.now(),{cache:'no-store'})).json();window.__BR={};b.rows.forEach(r=>r.st.forEach(s=>__BR[s.code]=s.r));window.__BS=b.meta.stamp||''}catch(e){}
  const C=d.meta.cols,mp={zg:'z_성장',zs:'z_지속성',zp:'z_수익성',zv:'z_가치'};
- d.rows.forEach(a=>{const o={};C.forEach((k,i)=>o[k]=a[i]);const old=R[o.code]||{};const n={...old};K.forEach(k=>{const src=mp[k]||k;if(src in o)n[k]=o[src]});n.pbr_orig=o.pbr_orig;R[o.code]=n});
- $('sub').textContent=`업종 게시판·반영도 검색에서 ☆로 담은 종목만 모아 봅니다 · 점수·PBR ${d.meta.asof} 기준(지주사·메모 종목 PBR은 지배주주 자본 기준) · 오늘 등락·반영도는 ${J.asof} 스냅샷`;all()})();
+ d.rows.forEach(a=>{const o={};C.forEach((k,i)=>o[k]=a[i]);const old=R[o.code]||{};const n={...old};K.forEach(k=>{const src=mp[k]||k;if(src in o)n[k]=o[src]});n.pbr_orig=o.pbr_orig;if(window.__BR&&o.code in __BR)n.r_today=__BR[o.code];R[o.code]=n});
+ $('sub').textContent=`업종 게시판·반영도 검색에서 ☆로 담은 종목만 모아 봅니다 · 점수·PBR ${d.meta.asof} 기준(지주사·메모 종목 PBR은 지배주주 자본 기준) · 오늘 등락 ${window.__BR?'실시간':J.asof+' 스냅샷'} · 반영도는 ${J.asof} 스냅샷`;all()})();
 }
 </script>
 </body>
