@@ -44,11 +44,15 @@ Object.assign(GL,window.DARTGL||{});
 const GK=Object.keys(GL).sort((a,b)=>b.length-a.length);
 const GRX=new RegExp('('+GK.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','g');
 const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const terms=t=>t.split(GRX).map((p,i)=>i%2?`<button type="button" class="gterm" data-g="${E(p)}">${E(p)}</button>`:E(p)).join('');
+const NM=window.DARTNM||{},NK=Object.keys(NM).sort((a,b)=>b.length-a.length);
+const NRX=NK.length?new RegExp('(?<![가-힣A-Za-z0-9&])('+NK.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![A-Za-z0-9])(?=$|[^가-힣]|[은는이가을를의와과에도로만](?![가-힣]))','g'):null;
+const gterms=t=>t.split(GRX).map((p,i)=>i%2?`<button type="button" class="gterm" data-g="${E(p)}">${E(p)}</button>`:E(p)).join('');
+const terms=t=>NRX?t.split(NRX).map((p,i)=>i%2?`<a class="gco" href="stock.html#c=${encodeURIComponent(NM[p])}" title="${E(p)} 종목 페이지">${E(p)}</a>`:gterms(p)).join(''):gterms(t);
 const deco=t=>t.split(/(https?:\/\/[^\s]+)/).map((p,i)=>i%2?`<a href="${E(p)}" target="_blank" rel="noopener">${/dart\.fss/.test(p)?'DART 원문 보기 ↗':E(p)}</a>`:terms(p)).join('');
 const seg=l=>l.split(/([▲▼][^▲▼/]*)/).map((p,i)=>!p?'':p[0]==='▲'?`<span class="g-up">${deco(p)}</span>`:p[0]==='▼'?`<span class="g-dn">${deco(p)}</span>`:deco(p)).join('');
-S.fmt=t=>`<div class="gmemo">${String(t||'').split('\n').map(l=>{const s=l.trim();if(!s)return '';const tt=/^\[.*\]$/.test(s);const ex=s.match(/^(기대|최대 ?리스크)\s*[:：]\s*(.*)$/);if(ex)return `<div class="gl ${ex[1]==='기대'?'g-up':'g-dn'}"><b>${E(ex[1])}:</b> ${deco(ex[2])}</div>`;return `<div class="gl${tt?' gt':''}">${tt?E(s):seg(l)}</div>`}).join('')}</div>`;
+S.fmt=t=>`<div class="gmemo">${String(t||'').split('\n').map(l=>{const s=l.trim();if(!s)return '';const tt=/^\[.*\]$/.test(s);const sr=s.match(/^보고서\s*[:：]\s*(https?:\/\/\S+)/);if(sr){const q=/분기보고서|반기보고서/.test(String(t));return `<div class="gl gsrc">출처: DART ${q?'최근 정기보고서 (본문 참고)':'사업보고서 (2025년 12월말 기준)'} · <a href="${E(sr[1])}" target="_blank" rel="noopener">원문 보기 ↗</a></div>`}const ex=s.match(/^(기대|최대 ?리스크)\s*[:：]\s*(.*)$/);if(ex)return `<div class="gl ${ex[1]==='기대'?'g-up':'g-dn'}"><b>${E(ex[1])}:</b> ${deco(ex[2])}</div>`;return `<div class="gl${tt?' gt':''}">${tt?E(s):seg(l)}</div>`}).join('')}</div>`;
 const css=document.createElement('style');css.textContent=`.gmemo{white-space:normal;line-height:1.65}.gmemo .gl{margin:2px 0}.gmemo .gt{font-weight:800;font-size:1.05em}
+.gmemo .gsrc{margin-top:6px;font-size:.92em;color:light-dark(#5d635f,#a3aba6)}.gmemo a.gco{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .g-up{color:light-dark(#d1242f,#ff6b6b)}.g-dn{color:light-dark(#1a5fd0,#6ea8ff)}
 .gmemo button.gterm{font:inherit!important;color:inherit!important;background:none!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;min-height:0!important;height:auto!important;line-height:inherit!important;display:inline!important;cursor:help;text-decoration:underline dotted;text-underline-offset:3px;box-shadow:none!important}
 .gterm:focus-visible{outline:2px solid currentColor;outline-offset:2px}

@@ -141,8 +141,8 @@ document.addEventListener('click',e=>{if(!e.target.closest('.sbox'))sug.style.di
 function render(r,ns){const res=$('res'),v=V(r);res.hidden=false;if(curR!==r)editing=false;curR=r;try{history.replaceState(null,'','#s-'+r[0])}catch(e){}
   let h=`<div class="top"><div><div class="nm">${esc(r[1])}</div>
     <div class="meta">${esc(r[0])} · ${esc(r[2])} · ${esc(r[3])}${r[4]?' · '+esc(r[4]):''}</div>
-    <div class="meta">시총 <span class="num">${eok(r[5])}</span> · 27E PER <span class="num">${fx(r[6])}</span>배</div>`;
-  if(!v){h+=`<div class="none"><b>분석 대상이 아닙니다.</b><br>컨센서스(26–27E 추정치)가 없거나 거래대금이 적어 원본에서 반영도 판정을 하지 않은 종목입니다.</div>${acts(r)}</div></div>${memoBox(r)}`;res.innerHTML=h;fin();$('peers').hidden=true;if(!ns)res.scrollIntoView({behavior:'smooth',block:'start'});return;}
+    <div class="meta">시총 <span class="num">${eok(r[5])}</span> · 27E PER <span class="num">${fx(r[6])}</span>배</div>${memoBox(r)}`;
+  if(!v){h+=`<div class="none"><b>분석 대상이 아닙니다.</b><br>컨센서스(26–27E 추정치)가 없거나 거래대금이 적어 원본에서 반영도 판정을 하지 않은 종목입니다.</div>${acts(r)}</div></div>`;res.innerHTML=h;fin();$('peers').hidden=true;if(!ns)res.scrollIntoView({behavior:'smooth',block:'start'});return;}
   const [j,s,rk,p,g,per,fair,disc,m3,zd,zm,p26,p28,dp,w]=v;
   if(s==null){h+=`<div class="verdict c-mid">${esc(j)}</div><div class="none"><b>점수 계산 불가</b><br>26E 또는 27E 이익이 적자이거나 이익 성장을 계산할 수 없습니다.</div>`;}
   else{h+=`<div class="verdict ${cls(j)}">${esc(j)}</div>
@@ -160,7 +160,7 @@ function render(r,ns){const res=$('res'),v=V(r);res.hidden=false;if(curR!==r)edi
     <div><span>26→27E EPS 성장</span><b class="num">${pct(g)}</b></div><div><span>3개월 주가</span><b class="num ${ud(m3)}">${pct(m3)}</b></div>
     <div><span>26E PER</span><b class="num">${fx(p26)}</b></div><div><span>28E PER</span><b class="num">${fx(p28)}</b></div>
     <div><span>Z 할인</span><b class="num">${fx(zd,2)}</b></div><div><span>Z 3개월 낙폭</span><b class="num">${fx(zm,2)}</b></div>
-    <div><span>27E EPS 추정치 변화 6M</span><b class="num ${ud(dp)}">${pct(dp,0)}</b></div></div>${memoBox(r)}`;
+    <div><span>27E EPS 추정치 변화 6M</span><b class="num ${ud(dp)}">${pct(dp,0)}</b></div></div>`;
   res.innerHTML=h;fin();peers(r);if(!ns)res.scrollIntoView({behavior:'smooth',block:'start'});}
 function fin(){const t=$('mtext');if(t){ST.grow(t)}$('npick').textContent=ST.pickList().length?'('+ST.pickList().length+')':''}
 function trow(r,me){const v=V(r);return `<tr class="k${me?' me':''}" data-c="${esc(r[0])}"><td>${pkb(r[0])}${esc(r[1])}${ST.M[r[0]]?'<span class="mm">메모</span>':''}</td><td class="r num">${v[1].toFixed(2)}</td><td class="r num">${fx(v[5])}</td><td class="r num">${fx(v[6])}</td><td class="r num ${ud(v[8])}">${pct(v[8],0)}</td><td><span class="chip ${cls(v[0])}">${esc(v[0])}</span></td></tr>`;}
