@@ -123,7 +123,7 @@ let ed=null;
 function memos(){const ks=sorted();if(!ks.length){$('memos').innerHTML='';return}
  $('memos').innerHTML=`<h2>메모 <span class="msg">${esc(ST.where())}</span></h2><div class="cards">${ks.map(c=>{const o=R[c],m=ST.M[c];
   const body=ed===c?`<textarea class="grow" id="mt-${esc(c)}" aria-label="${esc(o.name)} 메모">${esc(m?m.text:'')}</textarea><div class="bt"><button data-m="save" data-c="${esc(c)}">저장</button><button data-m="cancel" data-c="${esc(c)}">취소</button>${m?`<button data-m="del" data-c="${esc(c)}">삭제</button>`:''}</div>`
-   :`<div class="txt">${m?ST.fmt(m.text):'<small>메모 없음</small>'}</div><div class="bt"><button data-m="edit" data-c="${esc(c)}">${m?'고치기':'메모 쓰기'}</button><button data-ask="${esc(c)}" data-name="${esc(o.name)}">질문하기</button>${m?`<small>${esc(m.at||'')}</small>`:''}<a href="reflect.html#s-${esc(c)}">반영도 보기</a></div>`;
+   :`<div class="txt">${m?ST.fmt(m.text):'<small>메모 없음</small>'}</div><div class="bt"><button data-m="edit" data-c="${esc(c)}">${m?'고치기':'메모 쓰기'}</button><button data-ask="${esc(c)}" data-name="${esc(o.name)}">질문하기</button>${m?`<small>${esc(ST.atl(m.at))}</small>`:''}<a href="reflect.html#s-${esc(c)}">반영도 보기</a></div>`;
   return `<article class="card"><h3>${esc(o.name)}<small>${esc(o.mid)}</small></h3>${body}</article>`}).join('')}</div>`;
  if(ed){const t=$('mt-'+ed);if(t)ST.grow(t)}}
 function all(){table();memos()}

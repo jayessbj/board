@@ -315,7 +315,7 @@ function box(){const c=document.getElementById('card');if(!c||!cur)return;let d=
  const t=m&&(m.text.match(/^\s*(\[[^\]\n]*\])/)||[])[1];
  q.innerHTML=`<button class="mtg" data-m="tg">${op?'▴':'▾'} 메모${t&&!op?' '+e(t):(m||op?'':' 쓰기')}</button>`+(!op&&!ed?'':
  ed?`<div class="memo"><h3>내 메모</h3><textarea id="mtext">${e(m?m.text:'')}</textarea><div class="bt"><button data-m="save">저장</button><button data-m="cancel">취소</button>${m?'<button data-m="del">삭제</button>':''}<small>${e(ST.where())}</small></div></div>`
- :`<div class="memo"><div class="txt">${m?ST.fmt(m.text):'<small>아직 메모가 없습니다.</small>'}</div><div class="bt"><button data-m="edit">${m?'메모 고치기':'메모 쓰기'}</button>${m?`<small>마지막 저장 ${e(m.at||'')}</small>`:''}</div></div>`)}
+ :`<div class="memo"><div class="txt">${m?ST.fmt(m.text):'<small>아직 메모가 없습니다.</small>'}</div><div class="bt"><button data-m="edit">${m?'메모 고치기':'메모 쓰기'}</button>${m?`<small>${e(ST.atl(m.at))}</small>`:''}</div></div>`)}
 const chk=()=>{const c=document.getElementById('card');const m=(c.textContent||'').match(/^\s*([0-9A-Z]{6}) ·/);if(m&&m[1]!==cur){cur=m[1];ed=false;op=false;box()}else if(m&&(!document.getElementById('mine')||!document.getElementById('mmemo')))box()};new MutationObserver(chk).observe(document.getElementById('card'),{childList:true,subtree:true,characterData:true});chk();
 ST.on(()=>{if(!ed)box()});
 document.addEventListener('click',ev=>{const d=document.getElementById('mine'),q=document.getElementById('mmemo');if(!(d&&d.contains(ev.target))&&!(q&&q.contains(ev.target)))return;

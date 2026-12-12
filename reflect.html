@@ -116,7 +116,7 @@ function memoBox(r){const m=ST.M[r[0]];
   if(editing)return `<div class="memo" id="memo"><h3>내 메모</h3><textarea id="mtext" class="grow" aria-label="${esc(r[1])} 메모" placeholder="이 종목에 대한 메모">${esc(m?m.text:'')}</textarea>
     <div class="bt"><button data-m="save">저장</button><button data-m="cancel">취소</button>${m?'<button data-m="del">삭제</button>':''}<small>Ctrl+Enter로 저장 · ${esc(ST.where())}</small></div></div>`;
   return `<div class="memo" id="memo"><h3>내 메모</h3>${m?`<div class="txt">${ST.fmt(m.text)}</div>`:'<div class="txt"><small>아직 메모가 없습니다.</small></div>'}
-    <div class="bt"><button data-m="edit">${m?'메모 고치기':'메모 쓰기'}</button><button data-ask="${esc(r[0])}" data-name="${esc(r[1])}">질문하기</button>${m?`<small>마지막 저장 ${esc(m.at||'')}</small>`:''}</div></div>`}
+    <div class="bt"><button data-m="edit">${m?'메모 고치기':'메모 쓰기'}</button><button data-ask="${esc(r[0])}" data-name="${esc(r[1])}">질문하기</button>${m?`<small>${esc(ST.atl(m.at))}</small>`:''}</div></div>`}
 function acts(r){const on=ST.picked(r[0]);return `<div class="acts"><button data-pick="${esc(r[0])}" class="${on?'on':''}" aria-pressed="${on}">${on?'★ 비교 목록에 담김 (빼기)':'☆ 비교 목록에 담기'}</button></div>`}
 $('sub').textContent=`이익 성장에 비해 주가가 덜 따라갔는지, 앞서갔는지 · ${J.asof} 기준 · 전체 ${D.length.toLocaleString()}개 중 ${N}개 점수 산출`;
 const sug=$('sug'),q=$('q');let cur=[],ci=-1;
