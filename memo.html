@@ -71,7 +71,9 @@ $('#q').addEventListener('compositionstart',()=>comp=true);
 $('#q').addEventListener('compositionend',()=>{comp=false;later()});
 $('#q').addEventListener('input',e=>{if(!e.isComposing)later();else{clearTimeout(tm);tm=setTimeout(draw,350)}});
 $('#body').addEventListener('change',draw);$('#onlym').addEventListener('change',draw);
-$('#hits').addEventListener('click',ev=>{const g=SOLO&&ev.target.closest('a.gco');if(g){ev.preventDefault();$('#q').value=g.textContent;draw();window.scrollTo(0,0);return}const b=ev.target.closest('[data-c]');if(!b)return;$('#q').value=(NAMES[b.dataset.c]||[b.dataset.c])[0];draw();$('#q').focus()});
+function goQ(n){try{history.replaceState({q:$('#q').value},'');history.pushState({q:n},'')}catch(e){}}
+window.addEventListener('popstate',e=>{const q=(e.state&&typeof e.state.q==='string')?e.state.q:'';$('#q').value=q;draw();window.scrollTo(0,0)});
+$('#hits').addEventListener('click',ev=>{const g=SOLO&&ev.target.closest('a.gco');if(g){ev.preventDefault();goQ(g.textContent);$('#q').value=g.textContent;draw();window.scrollTo(0,0);return}const b=ev.target.closest('[data-c]');if(!b)return;goQ((NAMES[b.dataset.c]||[b.dataset.c])[0]);$('#q').value=(NAMES[b.dataset.c]||[b.dataset.c])[0];draw();$('#q').focus()});
 let rt=0;ST.on&&ST.on(()=>{clearTimeout(rt);rt=setTimeout(()=>{index();draw()},300)});
 let pgArm=false;function pgShow(){const n=Object.keys(ST.M).filter(k=>!ST.isAuto(ST.M[k])).length,el=$('#pg');if(!ST.purgeOwn||!n){el.hidden=true;return}el.hidden=false;$('#pgt').textContent=`DART 자동 메모가 아닌 메모(직접 쓴 메모, 예전 기본 메모) ${n}개가 남아 있습니다.`;$('#pgb').textContent=pgArm?'정말 지우기 (되돌릴 수 없음)':'모두 지우기'}
 $('#pgb').addEventListener('click',async()=>{if(!pgArm){pgArm=true;pgShow();return}pgArm=false;$('#pgb').disabled=true;const n=await ST.purgeOwn();$('#pgb').disabled=false;index();draw();pgShow();$('#info').textContent=`메모 ${n}개를 지웠습니다. DART 메모가 있는 종목은 DART 메모로 바뀌었습니다.`});
