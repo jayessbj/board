@@ -140,7 +140,9 @@ function render(){const Mt=D.meta;
   let st='';if(o){const sc=sel&&!sel.src&&sel.mid===k?r.st.find(s=>s.code===sel.code):null;
    st=`<tr class="st"><td colspan="${nc}"><div class="stw">${r.st.map(s=>`<span class="cg"><a class="chip${s.warn?' w':s.top?' t':''}${M[s.code]?' m':''}" href="stock.html#c=${encodeURIComponent(s.code)}" title="이 종목 개별 페이지(품질점수·메모) 보기">${s.warn?'⚠ ':''}${esc(s.name)} <span class="num ${cls(s.r)}">${pc(s.r)}</span></a>${mbtn(s.code,k,s.name,sc&&sc.code===s.code)}${pbtn(s.code,s.name)}</span>${sc&&sc.code===s.code?memoPanel(sc):''}`).join('')}</div></td></tr>`}
   return row+st}).join('');
- renderList();$('#npick').textContent=ST.pickList().length||'';const mt=$('#mtext');if(mt)ST.grow(mt)}
+ if(!skipList)renderList();skipList=false;$('#npick').textContent=ST.pickList().length||'';const mt=$('#mtext');if(mt)ST.grow(mt)}
+// 검색·필터 변경 때는 아래 메모 목록을 다시 그리지 않음(속도). 입력이 0.2초 멈추면 표 갱신
+var skipList=false,qT=0;const renderT=()=>{skipList=true;render()};const renderQ=()=>{clearTimeout(qT);qT=setTimeout(renderT,200)};
 function pbtn(code,name){const on=ST.picked(code);return `<button class="pbtn${on?' on':''}" data-pick="${esc(code)}" aria-pressed="${on}" aria-label="${esc(name)} 비교 목록에 ${on?'담김':'담기'}" title="${on?'비교 목록에서 빼기':'비교 목록에 담기'}">${on?'★':'☆'}</button>`}
 function mbtn(code,mid,name,on){const m=M[code];return `<button class="mbtn${m?' on':''}${on?' sel':''}" data-code="${esc(code)}" data-mid="${esc(mid)}" aria-label="${esc(name)} 메모" title="${m?esc(m.text):'메모 쓰기'}">메모</button>`}
 function memoPanel(s){const m=M[s.code];return `<div class="mp" data-panel="${esc(s.code)}"><h3>${esc(s.name)} <span class="small mute num">${esc(s.code)}</span> <span class="small num ${cls(s.r)}">${pc(s.r)}</span></h3>
@@ -163,7 +165,7 @@ $('#alert').addEventListener('click',e=>{if(pk(e))return;if(mpAct(e))return;if(e
 $('#alert').addEventListener('keydown',e=>{if(e.target.id==='mtext'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();medit=false;putMemo(sel.code,e.target.value)}});
 $('#ml').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;const c=g.dataset.go,mid=names[c].mid;open.add(mid);$('#q').value='';$('#fbig').value='';$('#onlym').checked=false;sel={code:c,mid};medit=false;render();setTimeout(()=>{const p=document.querySelector('.mp[data-panel]');if(p)p.scrollIntoView({block:'center'})},0)});
 document.querySelectorAll('.ctl button').forEach(btn=>btn.addEventListener('click',()=>{S=btn.dataset.s;document.querySelectorAll('.ctl button').forEach(x=>x.setAttribute('aria-pressed',x===btn));render()}));
-$('#fbig').addEventListener('change',render);$('#q').addEventListener('input',render);$('#onlym').addEventListener('change',render);
+$('#fbig').addEventListener('change',renderT);$('#q').addEventListener('input',renderQ);$('#onlym').addEventListener('change',renderT);
 $('#mexp').addEventListener('click',async()=>{const t=JSON.stringify(M,null,1);$('#mio').value=t;try{await navigator.clipboard.writeText(t);$('#mmsg').textContent='복사했습니다.'}catch(e){$('#mio').select();$('#mmsg').textContent='아래 칸의 텍스트를 직접 복사하세요.'}});
 $('#mimp').addEventListener('click',async()=>{let o;try{o=JSON.parse($('#mio').value)}catch(e){$('#mmsg').textContent='읽을 수 없는 텍스트입니다.';return}
  let n=0;for(const [k,v] of Object.entries(o||{})){if(v&&typeof v.text==='string'){await putMemo(k,v.text);n++}}$('#mmsg').textContent=n+'개 메모를 되살렸습니다.'});
